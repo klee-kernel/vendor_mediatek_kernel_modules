@@ -171,8 +171,7 @@ static int met_switch_create_subfs(struct kobject *parent)
 		return 0;
 	}
 
-	/* register tracepoints */
-	ret = met_tracepoint_probe_reg("sched_switch", met_sched_switch);
+	/* sched_switch is registered on sampler start, not at insmod */
 
 #ifdef CPU_IDLE_TRIGGER
 	if (MET_REGISTER_TRACE(cpu_idle)) {
@@ -255,6 +254,9 @@ static void met_switch_start(void)
 		/* met_cpupmu.tagged_polling = NULL; */
 	}
 
+	/* only pay the tracepoint cost while MET is actually sampling */
+	met_tracepoint_probe_reg("sched_switch", met_sched_switch);
+
 	for_each_possible_cpu(cpu) {
 		if(cpu<0 || cpu>=NR_CPUS)
 			continue;
@@ -268,6 +270,8 @@ static void met_switch_start(void)
 static void met_switch_stop(void)
 {
 	int cpu;
+
+	met_tracepoint_probe_unreg("sched_switch", met_sched_switch);
 
 	if (met_switch.mode & MT_SWITCH_SCHEDSWITCH) {
 		met_cpupmu.timed_polling = cpu_timed_polling;
