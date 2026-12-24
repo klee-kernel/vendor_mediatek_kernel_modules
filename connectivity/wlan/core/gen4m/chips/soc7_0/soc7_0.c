@@ -1427,6 +1427,44 @@ static int wf_pwr_on_consys_mcu(struct ADAPTER *prAdapter)
 	if (ret)
 		return ret;
 
+	/* Enable A-die top_ck_en_1
+	 * Address: 0x1800_3124[0]
+	 * Data: 1'b1
+	 * wf_pwr_off_consys_mcu() clears this bit, while a secondary
+	 * (BT already on) conninfra power-on skips A-die configuration and
+	 * never restores it. WFSYS needs this clock to leave reset.
+	 */
+	wf_ioremap_read(CONN_WT_SLP_CTL_REG_WB_SLP_TOP_CK_1_ADDR, &value);
+	if ((value & 0x00000001) == 0) {
+		value |= 0x00000001;
+		wf_ioremap_write(CONN_WT_SLP_CTL_REG_WB_SLP_TOP_CK_1_ADDR,
+				 value);
+		check = 0;
+		polling_count = 0;
+		while (TRUE) {
+			wf_ioremap_read(
+				CONN_WT_SLP_CTL_REG_WB_SLP_TOP_CK_1_ADDR,
+				&value);
+			if ((value &
+			     CONN_WT_SLP_CTL_REG_WB_SLP_TOP_CK_1_WB_SLP_TOP_CK_1_BSY_MASK) == 0)
+				break;
+			if (polling_count > 100) {
+				check = -1;
+				break;
+			}
+			udelay(500);
+			polling_count++;
+		}
+		if (check != 0) {
+			DBGLOG(INIT, ERROR,
+			       "Polling A-die top_ck_en_1 on fail. (0x%x)\n",
+			       value);
+			return -1;
+		}
+		DBGLOG(INIT, INFO, "A-die top_ck_en_1 enabled (0x%x)\n",
+		       value);
+	}
+
 	/* PTA clock on
 	 * Address: 0x1801_2064、0x1801_2074
 	 * Data: 0x01010101、0x00000101
