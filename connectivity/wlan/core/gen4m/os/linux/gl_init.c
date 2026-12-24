@@ -8269,11 +8269,17 @@ int32_t wlanOnAtReset(void)
 		prAdapter->chip_info->coexpccifon(prAdapter);
 #else /* CFG_MTK_SUPPORT_LIGHT_MDDP */
 	if (prAdapter->chip_info->fw_dl_ops->mcu_init)
-		prAdapter->chip_info->fw_dl_ops->mcu_init(prAdapter);
+		rStatus = prAdapter->chip_info->fw_dl_ops->mcu_init(prAdapter);
 #endif /* CFG_MTK_SUPPORT_LIGHT_MDDP */
 
 	prGlueInfo->ulFlag = 0;
 	fgSimplifyResetFlow = FALSE;
+
+	if (rStatus != WLAN_STATUS_SUCCESS) {
+		DBGLOG(INIT, ERROR, "WF MCU init failed during reset recovery.\n");
+		wlanRemove();
+		return rStatus;
+	}
 
 #if CFG_SUPPORT_PCIE_GEN_SWITCH
 	prChipInfo = prAdapter->chip_info;
