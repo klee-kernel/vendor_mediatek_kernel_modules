@@ -160,6 +160,26 @@ int32_t bt_reg_deinit(void)
 	return 0;
 }
 
+static void btmtk_blank_status_work(struct work_struct *work)
+{
+	struct btmtk_btif_dev *cif_dev =
+		container_of(work, struct btmtk_btif_dev, blank_status_work);
+	int32_t state;
+
+	if (!g_sbdev || !g_sbdev->hdev || !g_sbdev->cif_dev)
+		return;
+	if (cif_dev->bt_state != FUNC_ON)
+		return;
+
+	state = cif_dev->pending_blank_state;
+	if (state == cif_dev->blank_state)
+		return;
+	BTMTK_INFO("%s: blank state [%d]->[%d], send cmd", __func__,
+		   cif_dev->blank_state, state);
+	cif_dev->blank_state = state;
+	btmtk_intcmd_wmt_blank_status(g_sbdev->hdev, state);
+}
+
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0)
 int btmtk_disp_notify_cb(struct notifier_block *nb, unsigned long value, void *v)
 {
@@ -187,13 +207,15 @@ int btmtk_disp_notify_cb(struct notifier_block *nb, unsigned long value, void *v
 				goto end;
 		}
 
-		if(cif_dev->bt_state == FUNC_ON) {
-			BTMTK_INFO("%s: blank state [%d]->[%d], and send cmd", __func__, cif_dev->blank_state, new_state);
-			cif_dev->blank_state = new_state;
-			btmtk_intcmd_wmt_blank_status(g_sbdev->hdev, cif_dev->blank_state);
+		if (cif_dev->bt_state == FUNC_ON) {
+			if (cif_dev->blank_state != new_state) {
+				cif_dev->pending_blank_state = new_state;
+				schedule_work(&cif_dev->blank_status_work);
+			}
 		} else {
 			BTMTK_INFO("%s: blank state [%d]->[%d]", __func__, cif_dev->blank_state, new_state);
 			cif_dev->blank_state = new_state;
+			cif_dev->pending_blank_state = new_state;
 		}
         	BTMTK_INFO("%s: end", __func__);
 	}
@@ -230,13 +252,15 @@ static int btmtk_fb_notifier_callback(struct notifier_block
 			goto end;
 	}
 
-	if(cif_dev->bt_state == FUNC_ON) {
-		BTMTK_INFO("%s: blank state [%ld]->[%ld], and send cmd", __func__, cif_dev->blank_state, new_state);
-		cif_dev->blank_state = new_state;
-		btmtk_intcmd_wmt_blank_status(g_sbdev->hdev, cif_dev->blank_state);
+	if (cif_dev->bt_state == FUNC_ON) {
+		if (cif_dev->blank_state != new_state) {
+			cif_dev->pending_blank_state = new_state;
+			schedule_work(&cif_dev->blank_status_work);
+		}
 	} else {
-		BTMTK_INFO("%s: blank state [%ld]->[%ld]", __func__, cif_dev->blank_state, new_state);
+		BTMTK_INFO("%s: blank state [%d]->[%d]", __func__, cif_dev->blank_state, new_state);
 		cif_dev->blank_state = new_state;
+		cif_dev->pending_blank_state = new_state;
 	}
 end:
 	return 0;
@@ -1432,10 +1456,17 @@ int btmtk_btif_send_and_recv(struct btmtk_dev *bdev,
 	btmtk_btif_send_cmd_if(bdev, skb, 0, 5, (int)BTMTK_TX_CMD_FROM_DRV);
 #endif
 	ret = wait_event_timeout(bdev->p_wait_event_q,
-				bdev->evt_skb != NULL || tx_state == BTMTK_TX_SKIP_VENDOR_EVT, 2*HZ);
+				bdev->evt_skb != NULL ||
+				!test_bit(BTMTK_TX_WAIT_VND_EVT, &bdev->tx_state), 2*HZ);
 	BTMTK_INFO("%s, ret = %d", __func__, ret);
 
 	if (tx_state == BTMTK_TX_WAIT_VND_EVT) {
+		if (!test_and_clear_bit(BTMTK_TX_WAIT_VND_EVT, &bdev->tx_state)) {
+			/* Timed out: drop any late reply and release the wait state so
+			 * the next WMT command is not completed by a stale event.
+			 */
+			BTMTK_WARN("%s: WMT event wait timed out, clear wait bit", __func__);
+		}
 		if (bdev->evt_skb)
 			kfree_skb(bdev->evt_skb);
 		bdev->evt_skb = NULL;
@@ -1604,9 +1635,8 @@ int btmtk_btif_event_filter(struct btmtk_dev *bdev, struct sk_buff *skb)
 			}
 			return 1; // this event is filtered
 		} else {
-			// may be normal packet, continue put skb to rx queue
-			BTMTK_WARN("%s: may be normal packet!", __func__);
-			btmtk_cif_dump_rxd_backtrace();
+			// Normal HCI packet while waiting for the WMT event; pass it through.
+			BTMTK_DBG("%s: normal packet during WMT wait", __func__);
 		}
 	}
 
@@ -1710,6 +1740,8 @@ static int btmtk_cif_probe(struct platform_device *pdev)
 
 	/* 8. Register screen on/off & suspend/wakup notify callback */
 	cif_dev->blank_state = WMT_PARA_SCREEN_ON;
+	cif_dev->pending_blank_state = WMT_PARA_SCREEN_ON;
+	INIT_WORK(&cif_dev->blank_status_work, btmtk_blank_status_work);
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0)
 #if IS_ENABLED(CONFIG_DRM_MEDIATEK_V2)
 	if (mtk_disp_notifier_register("btmtk_disp_notifier", &btmtk_disp_notifier)) {
@@ -1778,6 +1810,7 @@ static int btmtk_cif_remove(struct platform_device *pdev)
 	btmtk_fb_notify_unregister();
 #endif
 	btmtk_pm_notify_unregister();
+	cancel_work_sync(&cif_dev->blank_status_work);
 
 	bt_psm_deinit(&cif_dev->psm);
 

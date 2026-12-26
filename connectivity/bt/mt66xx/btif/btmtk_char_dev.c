@@ -252,7 +252,7 @@ static ssize_t BT_write_iter(struct kiocb *iocb, struct iov_iter *from)
 
 	if (count > 0) {
 		if (count > BT_BUFFER_SIZE) {
-			BTMTK_WARN("Shorten write count from %zd to %d", count, BT_BUFFER_SIZE);
+			BTMTK_DBG("Shorten write count from %zd to %d", count, BT_BUFFER_SIZE);
 			count = BT_BUFFER_SIZE;
 		}
 
@@ -286,7 +286,7 @@ static ssize_t BT_write(struct file *filp, const char __user *buf, size_t count,
 
 	if (count > 0) {
 		if (count > BT_BUFFER_SIZE) {
-			BTMTK_WARN("Shorten write count from %zd to %d", count, BT_BUFFER_SIZE);
+			BTMTK_DBG("Shorten write count from %zd to %d", count, BT_BUFFER_SIZE);
 			count = BT_BUFFER_SIZE;
 		}
 
@@ -350,7 +350,7 @@ static ssize_t BT_read(struct file *filp, char __user *buf, size_t count, loff_t
 	}
 
 	if (count > BT_BUFFER_SIZE) {
-		BTMTK_WARN("Shorten read count from %zd to %d", count, BT_BUFFER_SIZE);
+		BTMTK_DBG("Shorten read count from %zd to %d", count, BT_BUFFER_SIZE);
 		count = BT_BUFFER_SIZE;
 	}
 

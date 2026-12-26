@@ -1407,15 +1407,35 @@ int32_t btmtk_intcmd_query_thermal(void)
  */
 int32_t btmtk_intcmd_wmt_blank_status(struct hci_dev *hdev, int32_t blank)
 {
-	struct btmtk_dev *bdev = hci_get_drvdata(hdev);
-	struct btmtk_btif_dev *cif_dev = (struct btmtk_btif_dev *)g_sbdev->cif_dev;
-	struct bt_internal_cmd *p_inter_cmd = &cif_dev->internal_cmd;
+	struct btmtk_dev *bdev;
+	struct btmtk_btif_dev *cif_dev;
+	struct bt_internal_cmd *p_inter_cmd;
 	uint8_t cmd[] =  { 0x01, 0x6F, 0xFC, 0x06, 0x01, 0xF0, 0x02, 0x00, 0x03, 0x00 };
-	/* uint8_t evt[] = {0x04, 0xE4, 0x06, 0x02, 0xF0, 0x02, 0x00, 0x03, 0x00}; */
+	int ret;
+
+	if (!hdev || !g_sbdev || !g_sbdev->cif_dev) {
+		BTMTK_WARN("%s: invalid hdev/cif_dev", __func__);
+		return -EINVAL;
+	}
+	bdev = hci_get_drvdata(hdev);
+	cif_dev = (struct btmtk_btif_dev *)g_sbdev->cif_dev;
+	if (!bdev) {
+		BTMTK_WARN("%s: invalid bdev", __func__);
+		return -EINVAL;
+	}
+	p_inter_cmd = &cif_dev->internal_cmd;
 
 	BTMTK_INFO("[InternalCmd] %s", __func__);
 
-	down(&cif_dev->internal_cmd_sem);
+	/* Never block the display-notifier path indefinitely on a wedged
+	 * internal command.  If the command semaphore is busy, skip this
+	 * blank-state update; the firmware will be told on the next one.
+	 */
+	ret = down_timeout(&cif_dev->internal_cmd_sem, msecs_to_jiffies(2000));
+	if (ret) {
+		BTMTK_WARN("%s: internal cmd semaphore busy, skip blank=%d", __func__, blank);
+		return -EBUSY;
+	}
 	cif_dev->event_intercept = TRUE;
 
 	// wmt_blank_state: 0(screen off) / 1(screen on)

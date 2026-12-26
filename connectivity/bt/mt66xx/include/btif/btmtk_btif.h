@@ -408,6 +408,8 @@ struct btmtk_btif_dev {
 
 	/* blank status */
 	int32_t		blank_state;
+	int32_t		pending_blank_state;
+	struct work_struct blank_status_work;
 #if (SUPPORT_BEIF == 0)
 	/* btif deep idle ctrl */
 	struct btif_deepidle_ctrl btif_dpidle_ctrl;
