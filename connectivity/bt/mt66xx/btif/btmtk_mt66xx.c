@@ -2040,11 +2040,15 @@ load_fw_cfg_error:
 	btmtk_intcmd_wmt_utc_sync();
 	btmtk_intcmd_wmt_blank_status(hdev, cif_dev->blank_state);
 
+	/* On BEIF, force_on stays TRUE for the whole powered-on session so the
+	 * PSM never hands FW OWN back to firmware.  The old one-second delayed
+	 * sleep allowed FW OWN sleep/wake toggling on RX frames, which races
+	 * with active A2DP traffic after display blank and asserts the BT
+	 * firmware.
+	 */
 #if (SUPPORT_BEIF == 0)
 	/* Set bt to sleep mode */
 	btmtk_set_sleep(hdev, TRUE);
-#else
-	schedule_delayed_work(&cif_dev->normal_sleep_work, msecs_to_jiffies(1000));
 #endif
 
 	return 0;
@@ -2113,10 +2117,6 @@ int32_t btmtk_set_power_off(struct hci_dev *hdev, u_int8_t for_precal)
 		up(&cif_dev->halt_sem);
 		return 0;
 	}
-
-#if SUPPORT_BEIF
-	cancel_delayed_work_sync(&cif_dev->normal_sleep_work);
-#endif
 
 	/* 1. Send WMT cmd to set BT off */
 	btmtk_intcmd_wmt_power_off(hdev);
@@ -2194,6 +2194,14 @@ int32_t btmtk_set_sleep(struct hci_dev *hdev, uint8_t need_wait)
 {
 	//struct btmtk_dev *bdev = hci_get_drvdata(hdev);
 	struct btmtk_btif_dev *cif_dev = (struct btmtk_btif_dev *)g_sbdev->cif_dev;
+
+#if SUPPORT_BEIF
+	/* BEIF keeps host ownership (force_on) while powered on; ignore sleep
+	 * requests coming from per-frame RX handling or debug paths.
+	 */
+	if (cif_dev->psm.force_on)
+		return 0;
+#endif
 
 #if SUPPORT_BT_THREAD
 	cif_dev->psm.sleep_flag = TRUE;

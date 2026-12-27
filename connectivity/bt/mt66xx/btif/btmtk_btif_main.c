@@ -1461,9 +1461,11 @@ int btmtk_btif_send_and_recv(struct btmtk_dev *bdev,
 	BTMTK_INFO("%s, ret = %d", __func__, ret);
 
 	if (tx_state == BTMTK_TX_WAIT_VND_EVT) {
-		if (!test_and_clear_bit(BTMTK_TX_WAIT_VND_EVT, &bdev->tx_state)) {
-			/* Timed out: drop any late reply and release the wait state so
-			 * the next WMT command is not completed by a stale event.
+		if (test_and_clear_bit(BTMTK_TX_WAIT_VND_EVT, &bdev->tx_state)) {
+			/* The bit is still set only when the event never arrived
+			 * before the timeout.  Drop any late reply and release the
+			 * wait state so the next WMT command is not completed by a
+			 * stale event.
 			 */
 			BTMTK_WARN("%s: WMT event wait timed out, clear wait bit", __func__);
 		}
@@ -1670,17 +1672,6 @@ int btmtk_cif_send_calibration(struct btmtk_dev *bdev)
 	return btmtk_intcmd_wmt_calibration(bdev->hdev);
 }
 
-#if SUPPORT_BEIF
-static void btmtk_set_normal_sleep(struct work_struct *work)
-{
-	struct btmtk_btif_dev *cif_dev = (struct btmtk_btif_dev *)g_sbdev->cif_dev;
-	if (cif_dev->bt_state != FUNC_OFF) {
-		cif_dev->psm.force_on = FALSE;
-		btmtk_set_sleep(g_sbdev->hdev, FALSE);
-	}
-}
-#endif
-
 /* btmtk_cif_probe
  *
  *     Probe function of BT driver with BTIF HAL, initialize variable after
@@ -1761,11 +1752,6 @@ static int btmtk_cif_probe(struct platform_device *pdev)
 
 	/* 11. Init internal trx work */
 	INIT_WORK(&internal_trx_work, btmtk_btif_internal_trx_work);
-
-#if SUPPORT_BEIF
-	/* 12. Init normal sleep work */
-	INIT_DELAYED_WORK(&cif_dev->normal_sleep_work, btmtk_set_normal_sleep);
-#endif
 
 	/* Register callbacks to conninfra driver */
 	conninfra_sub_drv_ops_register(CONNDRV_TYPE_BT, &bt_drv_cbs);
