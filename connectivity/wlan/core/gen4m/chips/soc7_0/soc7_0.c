@@ -2827,7 +2827,16 @@ static int soc7_0_CheckBusHang(void *adapter, uint8_t ucWfResetEnable)
  * 1. Check "AP2CONN_INFRA ON step is ok"
  *   & Check "AP2CONN_INFRA OFF step is ok"
  */
-		conninfra_read_ret = conninfra_reg_readable();
+		/* Retry conninfra_reg_readable() to handle transient
+		 * bus congestion from BT A2DP traffic.
+		 */
+		int read_retry;
+		for (read_retry = 0; read_retry < 3; read_retry++) {
+			conninfra_read_ret = conninfra_reg_readable();
+			if (conninfra_read_ret)
+				break;
+			kalMsleep(10);
+		}
 		if (!conninfra_read_ret) {
 			DBGLOG(HAL, ERROR,
 				"conninfra_reg_readable fail(%d)\n",
