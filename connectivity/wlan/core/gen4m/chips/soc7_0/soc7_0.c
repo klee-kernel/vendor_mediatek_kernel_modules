@@ -2348,14 +2348,14 @@ static void soc7_0_DumpWfsyscpupcr(struct ADAPTER *prAdapter)
 			    var_lp);
 	}
 
-	DBGLOG(HAL, INFO, "wm pc=%s%s%s%s%s\n",
+	DBGLOG(HAL, TRACE, "wm pc=%s%s%s%s%s\n",
 	       log_buf_pc[0],
 	       log_buf_pc[1],
 	       log_buf_pc[2],
 	       log_buf_pc[3],
 	       log_buf_pc[4]);
 
-	DBGLOG(HAL, INFO, "wm lp=%s%s%s%s%s\n",
+	DBGLOG(HAL, TRACE, "wm lp=%s%s%s%s%s\n",
 	       log_buf_lp[0],
 	       log_buf_lp[1],
 	       log_buf_lp[2],
