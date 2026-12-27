@@ -2160,8 +2160,15 @@ int32_t btmtk_set_power_off(struct hci_dev *hdev, u_int8_t for_precal)
 
 	up(&cif_dev->halt_sem);
 	/* 6. ConnInfra hardware power off */
-	if (!for_precal)
-		conninfra_pwr_off(CONNDRV_TYPE_BT);
+	if (!for_precal) {
+		int pwr_ret = conninfra_pwr_off(CONNDRV_TYPE_BT);
+		if (pwr_ret == CONNINFRA_ERR_RST_ONGOING) {
+			/* conninfra_pwr_off() cannot complete while a whole-chip
+			 * reset is ongoing; clear BT's conninfra power status
+			 * directly so reset recovery does not stale-repower BT. */
+			conninfra_set_drv_power_off(CONNDRV_TYPE_BT);
+		}
+	}
 	bt_pwrctrl_post_off();
 
 	/* Delay sending HW error to stack if it's whole chip reset,

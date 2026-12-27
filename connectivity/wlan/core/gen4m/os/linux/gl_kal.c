@@ -12935,6 +12935,7 @@ static int wlan_fb_notifier_callback(struct notifier_block
 	if (!wlanIsDriverReady(prGlueInfo, WLAN_DRV_READY_CHECK_WLAN_ON |
 			WLAN_DRV_READY_CHECK_RESET)) {
 		DBGLOG(REQ, WARN, "driver is not ready\n");
+		kalHaltUnlock();
 		return 0;
 	}
 

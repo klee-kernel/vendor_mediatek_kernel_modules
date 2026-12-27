@@ -153,6 +153,13 @@ int conninfra_pwr_off(enum consys_drv_type drv_type)
 	return conninfra_core_power_off(drv_type);
 }
 EXPORT_SYMBOL(conninfra_pwr_off);
+int conninfra_set_drv_power_off(enum consys_drv_type drv_type)
+{
+	pr_info("[%s] drv=[%d]", __func__, drv_type);
+	return conninfra_core_set_drv_power_off(drv_type);
+}
+EXPORT_SYMBOL(conninfra_set_drv_power_off);
+
 
 
 int conninfra_reg_readable(void)

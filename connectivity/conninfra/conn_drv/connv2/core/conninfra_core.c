@@ -525,6 +525,19 @@ static int opfunc_chip_rst(struct msg_op_data *op)
 		}
 	}
 
+	/* Refresh the power-state snapshot after pre-reset callbacks so the
+	 * post-reset re-power loop honors the actual driver state.  A sub-driver
+	 * (e.g. BT) may have cleared its conninfra power status during pre-reset
+	 * (conninfra_pwr_off() returns CONNINFRA_ERR_RST_ONGOING during reset, so
+	 * it uses conninfra_set_drv_power_off() instead).  Without this refresh a
+	 * stale POWER_ON snapshot would re-power BT after the whole-chip reset;
+	 * WiFi is still re-powered as before. */
+	for (i = 0; i < CONNDRV_TYPE_MAX; i++) {
+		drv_inst = &g_conninfra_ctx.drv_inst[i];
+		drv_pwr_state[i] = drv_inst->drv_status;
+		pr_info("[chip_rst] refresh subsys %d is %d", i, drv_inst->drv_status);
+	}
+
 	_conninfra_core_update_rst_status(CHIP_RST_RESET);
 
 	osal_gettimeofday(&pre_end);
@@ -1451,6 +1464,34 @@ int conninfra_core_power_off(enum consys_drv_type type)
 		pr_err("[%s] send msg fail, ret = %d\n", __func__, ret);
 		return -1;
 	}
+	return 0;
+}
+
+int conninfra_core_set_drv_power_off(enum consys_drv_type type)
+{
+	struct conninfra_ctx *infra_ctx = &g_conninfra_ctx;
+	int ret = 0;
+
+	if (type >= CONNDRV_TYPE_MAX) {
+		pr_err("abnormal Fun(%d)", type);
+		return -EINVAL;
+	}
+
+	ret = osal_lock_sleepable_lock(&infra_ctx->core_lock);
+	if (ret) {
+		pr_err("core_lock fail!!");
+		return ret;
+	}
+
+	/* Mark the driver power-off directly without touching the HW.
+	 * Safe to call during whole-chip reset, when conninfra_pwr_off() returns
+	 * CONNINFRA_ERR_RST_ONGOING, so a sub-driver can clear its stale POWER_ON
+	 * state during reset recovery. */
+	if (g_conninfra_ctx.drv_inst[type].drv_status == DRV_STS_POWER_ON)
+		g_conninfra_ctx.drv_inst[type].drv_status = DRV_STS_POWER_OFF;
+
+	_conninfra_core_drv_status_dump("[Conninfra core drv power off]");
+	osal_unlock_sleepable_lock(&infra_ctx->core_lock);
 	return 0;
 }
 

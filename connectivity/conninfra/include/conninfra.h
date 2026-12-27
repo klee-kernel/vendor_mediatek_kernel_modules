@@ -192,6 +192,11 @@ void conninfra_get_emi_phy_addr(enum connsys_emi_type type, phys_addr_t *base, u
 /* power on/off */
 int conninfra_pwr_on(enum consys_drv_type drv_type);
 int conninfra_pwr_off(enum consys_drv_type drv_type);
+/* Mark a driver power-off directly without going through conninfra_pwr_off().
+ * Safe during whole-chip reset when conninfra_pwr_off() returns
+ * CONNINFRA_ERR_RST_ONGOING; used for reset recovery to clear a stale
+ * POWER_ON state. */
+int conninfra_set_drv_power_off(enum consys_drv_type drv_type);
 
 /* To setup config relative data, ex: debug flag */
 void conninfra_config_setup(void);

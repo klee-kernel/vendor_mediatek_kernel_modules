@@ -198,6 +198,7 @@ extern int conninfra_core_deinit(void);
 
 int conninfra_core_power_on(enum consys_drv_type type);
 int conninfra_core_power_off(enum consys_drv_type type);
+int conninfra_core_set_drv_power_off(enum consys_drv_type type);
 
 int conninfra_core_lock_rst(void);
 int conninfra_core_unlock_rst(void);
