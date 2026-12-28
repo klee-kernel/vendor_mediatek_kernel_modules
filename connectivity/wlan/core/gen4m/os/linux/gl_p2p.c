@@ -724,10 +724,18 @@ u_int8_t p2pNetRegister(struct GLUE_INFO *prGlueInfo,
 #else
 			i4RetReg = register_netdevice(prDevHandler);
 #endif
-		} else
-			i4RetReg = register_netdev(prDevHandler);
-
-		/* register for net device */
+		} else {
+			if (prDevHandler->reg_state == NETREG_REGISTERED) {
+				DBGLOG(P2P, INFO, "skip already registered p2p dev\n");
+				i4RetReg = 0;
+			} else if (prDevHandler->ieee80211_ptr &&
+			           prDevHandler->ieee80211_ptr->registered) {
+				DBGLOG(P2P, INFO, "skip already registered p2p wdev\n");
+				i4RetReg = 0;
+			} else {
+				i4RetReg = register_netdev(prDevHandler);
+			}
+		}
 		if (i4RetReg < 0) {
 			DBGLOG(INIT, WARN,
 				"unable to register netdevice for p2p\n");
@@ -1316,8 +1324,13 @@ u_int8_t glRegisterP2P(struct GLUE_INFO *prGlueInfo, const char *prDevName,
 
 		/* Reset prP2pWdev for the issue that the prP2pWdev doesn't
 		 * reset when the usb unplug/plug.
+		 * Remove wdev from cfg80211 list before memset to avoid
+		 * double-add BUG in __list_add_valid_or_report() when
+		 * register_netdev() is called again during re-probe.
 		 */
 		prWiphy = prP2pWdev->wiphy;
+		if (prP2pWdev->registered)
+			list_del_rcu(&prP2pWdev->list);
 		memset(prP2pWdev, 0, sizeof(struct wireless_dev));
 		prP2pWdev->wiphy = prWiphy;
 

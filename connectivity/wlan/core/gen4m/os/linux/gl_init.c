@@ -8277,7 +8277,6 @@ int32_t wlanOnAtReset(void)
 
 	if (rStatus != WLAN_STATUS_SUCCESS) {
 		DBGLOG(INIT, ERROR, "WF MCU init failed during reset recovery.\n");
-		wlanRemove();
 		return rStatus;
 	}
 
@@ -8423,7 +8422,6 @@ int32_t wlanOnAtReset(void)
 		 * wlanRemove directly from here
 		 */
 		kalSendAeeWarning("WFSYS", "wlanOnAtReset fail\n");
-		wlanRemove();
 
 #if 0
 		switch (eFailReason) {
