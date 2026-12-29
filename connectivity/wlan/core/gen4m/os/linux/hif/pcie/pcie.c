@@ -2090,8 +2090,11 @@ int mtk_pci_resume(struct pci_dev *pdev)
 
 	wlanResumePmHandle(prGlueInfo);
 
-	/* FW own */
-	RECLAIM_POWER_CONTROL_TO_PM(prGlueInfo->prAdapter, FALSE);
+	/* Clear sleepy state set during suspend */
+	prAdapter->fgWiFiInSleepyState = FALSE;
+
+	/* Driver owns device after resume */
+	ACQUIRE_POWER_CONTROL_FROM_PM(prGlueInfo->prAdapter);
 
 	prGlueInfo->fgIsInSuspendMode = FALSE;
 	/* Allow upper layers to call the device hard_start_xmit routine. */
