@@ -204,7 +204,8 @@ void connv3_power_on_off_notify(int on_off)
 	if (on_off == 1)
 		connv3_core_screen_on();
 	else
-		connv3_core_screen_off();
+	/* Skip screen off power down to keep WiFi/BT alive during screen off */
+	;
 }
 
 
