@@ -2519,9 +2519,16 @@ int32_t mddpMdNotifyInfo(struct mddpw_md_notify_info_t *prMdInfo)
 				event->u4Reason == MD_DRV_OWN_FAIL ||
 				event->u4Reason == MD_INIT_FAIL ||
 				event->u4Reason == MD_STATE_ABNORMAL ||
-				event->u4Reason == MD_SER_NO_RSP ||
-				event->u4Reason == MD_TX_CMD_FAIL) {
+				event->u4Reason == MD_SER_NO_RSP) {
 			mddpTriggerReset(prAdapter, event->u4RstFlag);
+		} else if (event->u4Reason == MD_TX_CMD_FAIL) {
+			/* MD_TX_CMD_FAIL (halDriverOwnTimeout) during screen-off is
+			 * typically a false positive: MDDP keeps the Wi-Fi FW awake
+			 * so the modem stays reachable. Resetting the chip here kills
+			 * both Wi-Fi and BT which share conninfra/MDDP power. Log and
+			 * continue instead of resetting. */
+			DBGLOG(INIT, WARN,
+					"MD_TX_CMD_FAIL (halDriverOwnTimeout): skip reset, keep Wi-Fi/BT alive.\n");
 		} else {
 			DBGLOG(INIT, WARN,
 				"MD event reason undefined reason:%d\n",
