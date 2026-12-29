@@ -58,6 +58,7 @@
 
 #if IS_ENABLED(CFG_MTK_WIFI_CONNV3_SUPPORT)
 #include "connv3.h"
+#include "conninfra.h"
 #endif
 
 #if (CFG_PCIE_GEN_SWITCH == 1 || CFG_MTK_SUPPORT_LIGHT_MDDP == 1)
@@ -2089,6 +2090,8 @@ int mtk_pci_resume(struct pci_dev *pdev)
 	halPcieResumeCmd(prGlueInfo->prAdapter);
 
 	wlanResumePmHandle(prGlueInfo);
+	/* Ensure conninfra is powered on for WiFi resume */
+	conninfra_pwr_on(CONNDRV_TYPE_WIFI);
 
 	/* Clear sleepy state set during suspend */
 	prAdapter->fgWiFiInSleepyState = FALSE;
