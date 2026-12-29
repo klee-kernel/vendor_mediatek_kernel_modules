@@ -315,7 +315,8 @@ void connv2_power_on_off_notify(int on_off)
 	if (on_off == 1)
 		conninfra_core_screen_on();
 	else
-		conninfra_core_screen_off();
+		/* Skip screen off power down to keep WiFi/BT alive during screen off */
+		;
 }
 
 #if defined(CONNINFRA_PLAT_ALPS) && CONNINFRA_PLAT_ALPS
