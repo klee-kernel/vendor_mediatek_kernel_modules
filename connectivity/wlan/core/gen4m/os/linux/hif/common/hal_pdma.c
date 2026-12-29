@@ -865,6 +865,22 @@ void halSetFWOwn(struct ADAPTER *prAdapter, u_int8_t fgEnableGlobalInt)
 
 	KAL_HIF_OWN_LOCK(prAdapter);
 
+#if CFG_MTK_MDDP_SUPPORT
+	/*
+	 * MDDP shares conninfra/MDDP power with BT. When MDDP Wi-Fi is active the
+	 * modem may need to reach the Wi-Fi firmware at any time. Entering FW-own
+	 * (sleep) here makes the modem unreachable; its command times out
+	 * (MD_TX_CMD_FAIL) and triggers a full chip reset that kills Wi-Fi and BT.
+	 * Keep the Wi-Fi FW awake while MDDP is active so screen-off does not break
+	 * the MD-Wi-Fi path.
+	 */
+	if (mddpIsSupportMcifWifi()) {
+		DBGLOG(INIT, INFO, "Skip FW OWN: MDDP Wi-Fi active.\n");
+		goto unlock;
+	}
+#endif /* CFG_MTK_MDDP_SUPPORT */
+
+
 	/* Decrease Block to Enter Low Power Semaphore count */
 	GLUE_DEC_REF_CNT(prAdapter->u4PwrCtrlBlockCnt);
 
