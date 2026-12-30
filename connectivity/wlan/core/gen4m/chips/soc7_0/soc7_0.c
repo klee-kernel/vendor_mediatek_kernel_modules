@@ -732,7 +732,7 @@ struct mt66xx_chip_info mt66xx_chip_info_soc7_0 = {
 	.isSupportMddpSHM = TRUE,
 #endif
 
-	.u4MdLpctlAddr = CONN_HOST_CSR_TOP_WF_MD_LPCTL_ADDR,
+	.u4MdLpctlAddr = CONN_HOST_CSR_TOP_WF_MD_LPCTL_BUS_ADDR,
 	.u4MdDrvOwnTimeoutTime = 2000,
 	.ccif_ops = &soc7_0_ccif_ops,
 #if CFG_MTK_ANDROID_WMT

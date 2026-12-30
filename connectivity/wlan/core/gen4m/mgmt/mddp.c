@@ -2972,7 +2972,7 @@ void mddpSetMDFwOwn(void)
 #endif /* MD_LPCTL_ADDR */
 	if (prChipInfo->u4MdLpctlAddr)
 		u4MdLpctlAddr = prChipInfo->u4MdLpctlAddr;
-	kalDevRegWrite(NULL, u4MdLpctlAddr, MDDP_LPCR_MD_SET_FW_OWN);
+	kalDevRegWrite(prGlueInfo, u4MdLpctlAddr, MDDP_LPCR_MD_SET_FW_OWN);
 	DBGLOG(INIT, INFO, "Set MD Fw Own.\n");
 
 #if defined(_HIF_PCIE)

@@ -6,6 +6,8 @@
 #ifndef __CONN_HOST_CSR_TOP_REGS_H__
 #define __CONN_HOST_CSR_TOP_REGS_H__
 
+#include "hal_common.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -13,6 +15,12 @@ extern "C" {
 #define CONN_HOST_CSR_TOP_BASE                                 0x18060000
 
 #define CONN_HOST_CSR_TOP_WF_MD_LPCTL_ADDR           (CONN_HOST_CSR_TOP_BASE + 0x050)
+/* HIF register accesses (kalDevRegWrite) use the CONN_INFRA MCU/PCIE
+ * remapped window, not the physical 0x18060000 address used by
+ * wf_ioremap_read/write.
+ */
+#define CONN_HOST_CSR_TOP_WF_MD_LPCTL_BUS_ADDR \
+	(CONN_HOST_CSR_TOP_BASE + CONN_INFRA_REMAPPING_OFFSET + 0x050)
 
 #define CONN_HOST_CSR_TOP_CONN_INFRA_WAKEPU_TOP_ADDR           (CONN_HOST_CSR_TOP_BASE + 0x1A0)
 #define CONN_HOST_CSR_TOP_CONN_INFRA_WAKEPU_WF_ADDR            (CONN_HOST_CSR_TOP_BASE + 0x1A4)
