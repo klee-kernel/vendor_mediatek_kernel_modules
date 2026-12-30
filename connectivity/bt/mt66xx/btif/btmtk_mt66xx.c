@@ -1896,6 +1896,13 @@ int32_t btmtk_set_power_on(struct hci_dev *hdev, u_int8_t for_precal)
 	cif_dev->internal_cmd.result = WMT_EVT_INVALID;
 
 	cif_dev->rx_ind = FALSE;
+	/* Clear any IRQ indication latched before power-off/reset.  The tx
+	 * thread starts before the IRQs are enabled and its wait predicate
+	 * treats these flags as work; a stale bt_conn2ap_ind is handled as a
+	 * bus hang and immediately resets a freshly powered-on BT.
+	 */
+	cif_dev->bgf2ap_ind = FALSE;
+	cif_dev->bt_conn2ap_ind = FALSE;
 	cif_dev->psm.state = PSM_ST_SLEEP;
 	cif_dev->psm.sleep_flag = FALSE;
 	cif_dev->psm.wakeup_flag = FALSE;
