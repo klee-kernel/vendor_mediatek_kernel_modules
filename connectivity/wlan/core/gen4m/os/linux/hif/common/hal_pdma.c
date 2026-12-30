@@ -875,7 +875,9 @@ void halSetFWOwn(struct ADAPTER *prAdapter, u_int8_t fgEnableGlobalInt)
 	 * the MD-Wi-Fi path.
 	 */
 	if (mddpIsSupportMcifWifi()) {
-		DBGLOG(INIT, INFO, "Skip FW OWN: MDDP Wi-Fi active.\n");
+		/* Balance the reference taken in halSetDriverOwn() before skipping FW own. */
+		GLUE_DEC_REF_CNT(prAdapter->u4PwrCtrlBlockCnt);
+		DBGLOG_LIMITED(INIT, INFO, "Skip FW OWN: MDDP Wi-Fi active.\n");
 		goto unlock;
 	}
 #endif /* CFG_MTK_MDDP_SUPPORT */
