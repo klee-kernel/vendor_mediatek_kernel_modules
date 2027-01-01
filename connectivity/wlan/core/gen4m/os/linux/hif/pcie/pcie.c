@@ -1952,8 +1952,13 @@ static int mtk_pci_suspend(struct pci_dev *pdev, pm_message_t state)
 
 	/* FW own */
 	/* Set FW own directly without waiting sleep notify */
+#if CFG_MTK_MDDP_SUPPORT
+	/* Keep FW awake during suspend: do not set sleepy state or reclaim power */
+	DBGLOG(HAL, STATE, "Skip FW OWN: force FW awake during suspend\n");
+#else
 	prAdapter->fgWiFiInSleepyState = TRUE;
 	RECLAIM_POWER_CONTROL_TO_PM(prAdapter, FALSE);
+#endif /* CFG_MTK_MDDP_SUPPORT */
 
 	/* Wait for
 	*  1. The other unfinished ownership handshakes

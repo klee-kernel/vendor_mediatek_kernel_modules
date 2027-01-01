@@ -867,19 +867,15 @@ void halSetFWOwn(struct ADAPTER *prAdapter, u_int8_t fgEnableGlobalInt)
 
 #if CFG_MTK_MDDP_SUPPORT
 	/*
-	 * MDDP shares conninfra/MDDP power with BT. When MDDP Wi-Fi is active the
-	 * modem may need to reach the Wi-Fi firmware at any time. Entering FW-own
-	 * (sleep) here makes the modem unreachable; its command times out
-	 * (MD_TX_CMD_FAIL) and triggers a full chip reset that kills Wi-Fi and BT.
-	 * Keep the Wi-Fi FW awake while MDDP is active so screen-off does not break
-	 * the MD-Wi-Fi path.
+	 * Disable Wi-Fi FW low-power sleep entirely to avoid TX hang during
+	 * screen-off with BT A2DP on the shared conninfra/MDDP power domain.
+	 * The FW stays awake while the driver is loaded; full chip power-off
+	 * still happens through the normal Wi-Fi power-off path.
 	 */
-	if (mddpIsSupportMcifWifi()) {
-		/* Balance the reference taken in halSetDriverOwn() before skipping FW own. */
-		GLUE_DEC_REF_CNT(prAdapter->u4PwrCtrlBlockCnt);
-		DBGLOG_LIMITED(INIT, INFO, "Skip FW OWN: MDDP Wi-Fi active.\n");
-		goto unlock;
-	}
+	/* Balance the reference taken in halSetDriverOwn() before skipping FW own. */
+	GLUE_DEC_REF_CNT(prAdapter->u4PwrCtrlBlockCnt);
+	DBGLOG_LIMITED(INIT, INFO, "Skip FW OWN: force FW awake.\n");
+	goto unlock;
 #endif /* CFG_MTK_MDDP_SUPPORT */
 
 

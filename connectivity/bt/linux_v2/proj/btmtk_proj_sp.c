@@ -1566,6 +1566,14 @@ int btmtk_intcmd_wmt_blank_status(unsigned char blank_state) {
 		return 0;
 	}
 
+	/* Keep BT FW awake during screen-off: do not send WMT blank-status
+	 * SCREEN_OFF command so the FW does not enter low-power mode while
+	 * A2DP streaming is active on the shared conninfra/MDDP domain. */
+	if (blank_state == WMT_PARA_SCREEN_OFF) {
+		BTMTK_INFO("%s: skip screen-off WMT cmd, keep FW awake\n", __func__);
+		return 0;
+	}
+
 	BTMTK_INFO("%s: blank_state[%d]", __func__, blank_state);
 
 	cmd[6] = blank_state;

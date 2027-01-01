@@ -5875,15 +5875,23 @@ int hif_thread(void *data)
 
 		/* Set FW own */
 		if (test_and_clear_bit(GLUE_FLAG_HIF_FW_OWN_BIT,
-				       &prGlueInfo->ulFlag)) {
+			        &prGlueInfo->ulFlag)) {
 			RX_INC_HIF_CNT(prRxCtrl, HIF_FLAG_HIF_FW_OWN);
-			prAdapter->fgWiFiInSleepyState = TRUE;
+			#if CFG_MTK_MDDP_SUPPORT
+				/* Keep FW awake: do not enter sleepy state */
+			#else
+				prAdapter->fgWiFiInSleepyState = TRUE;
+			#endif
 		}
 		halUpdateHifConfig(prAdapter);
 		halDumpHifStats(prAdapter);
 
 		/* Release to FW own */
-		wlanReleasePowerControl(prAdapter);
+		#if CFG_MTK_MDDP_SUPPORT
+			/* Keep FW awake: do not release power control to PM */
+		#else
+			wlanReleasePowerControl(prAdapter);
+		#endif
 		kalTraceEnd(); /* hif_thread */
 	}
 
